@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!--
+    TODO(security): This is a pure static client-side reference application with no backend,
+    no user accounts/authentication, no sessions/cookies, no database, and no file uploads.
+    When hosting over HTTP/HTTPS, configure the web server to send security response headers
+    that meta-CSP cannot enforce:
+      - Content-Security-Policy: frame-ancestors 'none';
+      - X-Frame-Options: DENY
+      - X-Content-Type-Options: nosniff
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+  <title>StarRupture — Дерево ресурсов и машин</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" id="btn-toggle-catalog" class="icon-btn mobile-only" aria-label="Открыть каталог ресурсов" title="Каталог ресурсов">
+          <span id="icon-menu-slot" class="icon-slot"></span>
+        </button>
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">SR</span>
+          <div class="brand-text">
+            <h1 class="brand-title">StarRupture</h1>
+            <span id="brand-sub" class="brand-sub">Дерево производства и машин</span>
+          </div>
+          <span class="version-pill" id="data-version-pill">Update 2 QoL</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="lang-group" role="group" aria-label="Язык интерфейса / Interface language">
+          <button type="button" class="lang-btn is-active" data-lang="ru">RU</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <div class="preset-group" role="group" aria-label="Пресет рецептов">
+          <span id="recipes-label" class="preset-label">Рецепты:</span>
+          <button type="button" class="preset-btn is-active" data-preset="standard">Стандарт (v.1)</button>
+          <button type="button" class="preset-btn" data-preset="upgraded">Улучшенные (v.2)</button>
+          <button type="button" class="preset-btn" data-preset="alternative">Альтернативные</button>
+        </div>
+        <button type="button" id="btn-reset-overrides" class="btn-reset is-hidden">Сбросить замены</button>
+        <button type="button" id="btn-toggle-summary" class="icon-btn tablet-only" aria-label="Открыть сводку" title="Сводка ресурсов и машин">
+          <span id="icon-summary-slot" class="icon-slot"></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside id="catalog-panel" class="sidebar" aria-label="Каталог ресурсов">
+        <div class="sidebar-head">
+          <div class="sidebar-title-row">
+            <h2 id="catalog-heading" class="panel-heading">Ресурсы и предметы</h2>
+            <span id="catalog-count" class="count-pill">104</span>
+          </div>
+          <div class="search-box">
+            <span id="icon-search-slot" class="search-icon"></span>
+            <input type="text" id="catalog-search" class="search-input" placeholder="Поиск ресурса или машины... (/)" autocomplete="off" spellcheck="false" aria-label="Поиск ресурса или машины">
+            <button type="button" id="btn-clear-search" class="search-clear is-hidden" aria-label="Очистить поиск" title="Очистить">
+              <span id="icon-clear-slot" class="icon-slot"></span>
+            </button>
+          </div>
+          <div id="category-chips" class="category-chips" role="group" aria-label="Фильтр по категории"></div>
+          <div class="machine-filter-row">
+            <label for="machine-filter" class="sr-only">Фильтр по машине</label>
+            <select id="machine-filter" class="machine-select" aria-label="Фильтр по машине">
+              <option value="all">Все машины (21)</option>
+            </select>
+          </div>
+        </div>
+        <div id="catalog-list" class="catalog-list" role="listbox" aria-label="Список доступных ресурсов"></div>
+      </aside>
+
+      <section class="center-stage" aria-label="Производственная цепочка">
+        <div id="selected-header" class="selected-header"></div>
+
+        <div id="view-toolbar" class="view-toolbar">
+          <div class="view-tabs" role="tablist" aria-label="Режим отображения дерева">
+            <button type="button" id="btn-view-graph" class="view-tab is-active" role="tab" aria-selected="true">
+              <span id="icon-tab-graph" class="icon-slot"></span>
+              <span id="tab-graph-label">Граф цепочки</span>
+            </button>
+            <button type="button" id="btn-view-outline" class="view-tab" role="tab" aria-selected="false">
+              <span id="icon-tab-outline" class="icon-slot"></span>
+              <span id="tab-outline-label">Список-дерево</span>
+            </button>
+          </div>
+
+          <div id="graph-controls" class="graph-controls">
+            <div class="mode-switch" role="group" aria-label="Режим графа">
+              <button type="button" id="mode-auto-btn" class="mode-btn is-active" data-graph-mode="auto" title="Автовыбор: дерево для простых цепочек, граф без дублей для сложных">Авто</button>
+              <button type="button" id="mode-tree-btn" class="mode-btn" data-graph-mode="tree" title="Полное дерево ветвей">Дерево</button>
+              <button type="button" id="mode-dag-btn" class="mode-btn" data-graph-mode="dag" title="Свёрнутый граф без дублирования узлов">Граф</button>
+            </div>
+            <span id="graph-mode-hint" class="graph-mode-hint"></span>
+            <div class="zoom-controls">
+              <button type="button" id="btn-zoom-out" class="icon-btn" title="Уменьшить" aria-label="Уменьшить масштаб"></button>
+              <span id="zoom-label" class="zoom-label">100%</span>
+              <button type="button" id="btn-zoom-in" class="icon-btn" title="Увеличить" aria-label="Увеличить масштаб"></button>
+              <button type="button" id="btn-fit-view" class="btn-subtle btn-fit" title="Вместить всю цепочку на экран"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-body">
+          <div id="graph-pane" class="pane-fill"></div>
+          <div id="outline-pane" class="pane-fill is-hidden"></div>
+        </div>
+      </section>
+
+      <aside id="summary-panel" class="summary-panel" aria-label="Итоговая сводка">
+        <div class="summary-head">
+          <h2 id="summary-heading" class="panel-heading">Сводка по цепочке</h2>
+          <button type="button" id="btn-close-summary" class="icon-btn tablet-only" aria-label="Закрыть сводку"></button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span id="kpi-stages-label" class="kpi-label">Этапов</span>
+            <strong id="kpi-stages" class="kpi-value">0</strong>
+            <span id="kpi-unique" class="kpi-sub">0 ресурсов</span>
+          </div>
+          <div class="kpi-card">
+            <span id="kpi-machines-label" class="kpi-label">Машин</span>
+            <strong id="kpi-machines" class="kpi-value">0</strong>
+            <span id="kpi-machines-exact" class="kpi-sub">точно 0</span>
+          </div>
+          <div class="kpi-card kpi-card--power">
+            <span id="kpi-power-label" class="kpi-label">Энергия</span>
+            <strong id="kpi-power" class="kpi-value">0</strong>
+            <span id="kpi-power-sub" class="kpi-sub">кВт (постр.)</span>
+          </div>
+          <div class="kpi-card kpi-card--heat">
+            <span id="kpi-heat-label" class="kpi-label">Тепло</span>
+            <strong id="kpi-heat" class="kpi-value">0</strong>
+            <span id="kpi-heat-sub" class="kpi-sub">ед. (постр.)</span>
+          </div>
+        </div>
+
+        <div class="summary-scroll">
+          <section class="summary-section">
+            <div class="section-header">
+              <h3 id="summary-raw-heading">Базовое сырьё</h3>
+              <span id="summary-raw-count" class="section-count">0</span>
+            </div>
+            <div id="summary-raw" class="summary-list"></div>
+          </section>
+
+          <section class="summary-section">
+            <div class="section-header">
+              <h3 id="summary-machines-heading">Необходимые машины</h3>
+              <span id="summary-machines-count" class="section-count">0</span>
+            </div>
+            <div id="summary-machines" class="summary-list"></div>
+          </section>
+
+          <section class="summary-section">
+            <div class="section-header">
+              <h3 id="summary-inter-heading">Промежуточные ресурсы</h3>
+              <span id="summary-inter-count" class="section-count">0</span>
+            </div>
+            <div id="summary-intermediates" class="summary-list"></div>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <div id="drawer-backdrop" class="drawer-backdrop is-hidden"></div>
+  </div>
+
+  <script defer src="data/starrupture-data.js"></script>
+  <script defer src="js/i18n.js"></script>
+  <script defer src="js/icons.js"></script>
+  <script defer src="js/planner.js"></script>
+  <script defer src="js/graph-view.js"></script>
+  <script defer src="js/outline-view.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
